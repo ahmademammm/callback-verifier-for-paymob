@@ -29,11 +29,13 @@ export const SIGNED_FIELDS = [
 export type SignedField = (typeof SIGNED_FIELDS)[number];
 export type SignedValues = Record<SignedField, string>;
 
+/** The signature Paymob would send for these values. */
 export function sign(values: SignedValues, secret: string): string {
   const text = SIGNED_FIELDS.map((field) => values[field]).join('');
   return createHmac('sha512', secret).update(text).digest('hex');
 }
 
+/** Compares in constant time, so the answer doesn't leak how close a guess was. */
 export function signatureMatches(values: SignedValues, received: string, secret: string): boolean {
   if (!/^[0-9a-f]{128}$/i.test(received)) return false;
   return timingSafeEqual(Buffer.from(received, 'hex'), Buffer.from(sign(values, secret), 'hex'));

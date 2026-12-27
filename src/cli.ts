@@ -30,6 +30,7 @@ const EXPECTED = {
 
 class UsageError extends Error {}
 
+// Exit codes: 0 when every answer was as expected, 1 when one wasn't, 2 for a usage error.
 async function main(): Promise<number> {
   const { values, positionals } = readArgs();
   const [command, address] = positionals;
@@ -184,6 +185,7 @@ async function send(base: URL, scenario: Scenario, timeout: number) {
   }
 }
 
+// A crash (5xx), a redirect or silence never counts as accepting or refusing.
 function asExpected(status: number | null, expect: Scenario['expect']): boolean {
   if (status === null) return false;
   const accepted = status >= 200 && status < 300;

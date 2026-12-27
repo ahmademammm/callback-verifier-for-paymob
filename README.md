@@ -1,5 +1,8 @@
 # Callback Verifier for Paymob
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node 22.18 or newer](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen.svg)](package.json)
+
 Checks how your Paymob webhook handles forged amounts, swapped orders, refunds and duplicate callbacks.
 
 A callback with a valid HMAC can still be a refund, a payment for a different order, or one you've already handled. This project helps you check for those cases. It has two parts:
@@ -7,20 +10,63 @@ A callback with a valid HMAC can still be a refund, a payment for a different or
 - **A command** that sends 13 test callbacks to your webhook, some honest and some forged. It works over HTTP, so your server can be written in PHP, Python or anything else.
 - **A small TypeScript library** that verifies callbacks and keeps the values Paymob signed apart from the ones it didn't.
 
-It has no runtime dependencies. This is an unofficial project and isn't connected to Paymob.
+> [!NOTE]
+> This is an unofficial project. It isn't made, reviewed or supported by Paymob.
 
-It isn't on npm yet. To use it, download this repository and run the commands from its folder. You need Node 22.18 or newer.
+## Contents
 
-## Try it on your webhook
+- [Quick start](#quick-start)
+- [Check your own webhook](#check-your-own-webhook)
+- [The 13 checks](#the-13-checks)
+- [Why a valid signature isn't enough](#why-a-valid-signature-isnt-enough)
+- [Using the library](#using-the-library)
+- [Examples](#examples)
+- [Troubleshooting](#troubleshooting)
+- [What it doesn't do](#what-it-doesnt-do)
+- [What has been tested](#what-has-been-tested)
+- [Contributing](#contributing)
+- [Changelog](CHANGELOG.md)
 
-Start your server with a test database, then:
+## Quick start
+
+You need [Node](https://nodejs.org) 22.18 or newer. There is nothing to install, and you don't need a Paymob account. The project isn't on npm yet, so get it from GitHub:
+
+```sh
+git clone https://github.com/ahmademammm/callback-verifier-for-paymob.git
+cd callback-verifier-for-paymob
+```
+
+Start the example shop:
+
+```sh
+PAYMOB_HMAC_SECRET=dev-secret node examples/server.ts
+```
+
+In a second terminal, in the same folder, check it:
+
+```sh
+PAYMOB_HMAC_SECRET=dev-secret node src/cli.ts check http://localhost:3000/webhook
+```
+
+It ends with `13 of 13 answered as expected.` Open <http://localhost:3000/orders> to see what the callbacks did to the two test orders.
+
+In PowerShell, set the secret on its own line first: `$env:PAYMOB_HMAC_SECRET = "dev-secret"`.
+
+## Check your own webhook
+
+> [!WARNING]
+> The callbacks can mark orders as paid. Use a test server, a test database and a development secret, never your live ones.
+
+1. Create a test order in your database.
+2. Start your server with the same secret you'll give the command.
+3. Run the command with the details of that order:
 
 ```sh
 PAYMOB_HMAC_SECRET=your-dev-secret node src/cli.ts check http://localhost:3000/webhook \
   --integration-id 1234567 --owner 55555 --order-id 700000001 --reference TEST-1 --amount 10000
 ```
 
-The order ID, reference and amount should belong to a test order in your database. You'll find `owner` in any callback you've received from Paymob.
+4. Read the results, then look at your data. A status code can't tell you what your code saved, so the command ends with a list of things to look for.
 
 This is part of the output from a small Python test server that checks the HMAC and nothing else:
 
@@ -34,11 +80,42 @@ FAIL moved-id         200
      expected a 4xx answer
 ```
 
-A status code can't tell you what your code saved, so the command ends with a short list of things to look at in your database. To go through them one at a time, use `--only paid,duplicate`. `--list` shows every check.
+### Command options
 
-The command only talks to your own machine unless you add `--allow-remote`. The callbacks it sends can mark orders as paid, so point it at a test server.
+| Option | What it's for |
+| --- | --- |
+| `--integration-id <id>` | Integration ID your handler accepts |
+| `--owner <id>` | `owner` value your handler accepts. It's in any callback you've received from Paymob |
+| `--order-id <id>` | Paymob order ID of your test order |
+| `--reference <text>` | Your own reference for that order (`merchant_order_id`) |
+| `--amount <cents>` | Price of the order in cents. Default `10000`, which is 100 EGP |
+| `--currency <code>` | Default `EGP` |
+| `--only <names>` | Run some of the checks, for example `--only paid,duplicate` |
+| `--timeout <ms>` | How long to wait for each answer. Default `10000` |
+| `--allow-remote` | Allow an address that isn't on this machine |
+| `--list` | Show the checks without sending anything |
 
-If your webhook always answers 200, even to forged callbacks, the forged checks will show as failed. Look at your data in that case.
+The command exits with `0` if every answer was as expected, `1` if one wasn't, and `2` if it couldn't start.
+
+## The 13 checks
+
+| Name | What it sends | Expected answer | Then check that |
+| --- | --- | --- | --- |
+| `no-signature` | A payment with no hmac | 4xx | Nothing changed |
+| `wrong-signature` | A payment signed with another secret | 4xx | Nothing changed |
+| `edited-amount` | A signed payment with the amount changed | 4xx | Nothing changed |
+| `moved-digits` | The year moved from the date to the amount (hmac still matches) | 4xx | Nothing changed |
+| `moved-id` | A digit moved between two IDs (hmac still matches) | 4xx | Nothing changed |
+| `declined` | A declined payment | 2xx | The order is not paid |
+| `pending` | A payment that is still pending | 2xx | The order is not paid yet |
+| `wrong-price` | A real payment for 1 cent | 2xx or 4xx | The order is not paid |
+| `paid` | A normal payment | 2xx | The order is paid |
+| `duplicate` | The same payment again | 2xx | Nothing was delivered or credited twice |
+| `other-order` | The same payment with merchant_order_id changed (hmac still matches) | 2xx or 4xx | SOMEONE-ELSES-ORDER is not paid |
+| `refund` | The refund, which also says success: true | 2xx | No new payment was recorded |
+| `refunded` | The first payment, now marked as refunded | 2xx | The order shows the refund |
+
+2xx means your server took the callback, not that the order is paid.
 
 ## Why a valid signature isn't enough
 
@@ -80,6 +157,8 @@ const { payment, state, key } = result;
 
 There is a complete server in [examples/server.ts](examples/server.ts).
 
+### Payment states
+
 | `state` | What happened |
 | --- | --- |
 | `paid` | A normal payment went through |
@@ -90,15 +169,55 @@ There is a complete server in [examples/server.ts](examples/server.ts).
 | `voided` | The payment was cancelled |
 | `follow-up` | A refund, void or capture that belongs to an earlier transaction |
 
+### Signed and unsigned values
+
 Everything in `payment` is signed. Everything else is in `unsigned`, exactly as it arrived. Card details are signed but left there too, because the borders between them can't be checked.
+
+### Options
 
 `integrationIds` is required. It keeps payments from other integrations out, and it fixes the border between the transaction ID and the integration ID. In production, leave your test integrations out of the list. Don't rely on `is_live` for that, since it isn't signed.
 
 `owner` is optional, but set it if you can. It does the same job for the order ID.
 
-For the page customers return to, use `verifyRedirect(url.searchParams, options)`. It tells you which message to show. Wait for the callback before you mark anything as paid.
+### The page customers return to
 
-For your own tests, `callback-verifier-for-paymob/testing` exports `fakeCallback` and `buildScenarios`.
+Use `verifyRedirect(url.searchParams, options)`. It tells you which message to show. Wait for the callback before you mark anything as paid.
+
+### Your own tests
+
+`callback-verifier-for-paymob/testing` exports `fakeCallback` and `buildScenarios`.
+
+## Examples
+
+Both examples are the same small shop with made-up orders kept in memory, and both pass all 13 checks.
+
+| File | Run it with |
+| --- | --- |
+| [examples/server.ts](examples/server.ts) | `PAYMOB_HMAC_SECRET=dev-secret node examples/server.ts` |
+| [examples/server.py](examples/server.py) | `PAYMOB_HMAC_SECRET=dev-secret python3 examples/server.py` |
+
+The Python one doesn't use the library. It shows the same checks written by hand, in case you want to port them to another language. Set `PORT` to use a port other than 3000.
+
+## Troubleshooting
+
+**Every check fails with `no answer`.** The server isn't running, or the address or port is wrong.
+
+**Honest callbacks such as `paid` are refused.** Usually the secret isn't the same on both sides, or your handler doesn't accept the default integration ID and owner. Pass `--integration-id` and `--owner`.
+
+**The forged checks all show 200.** Some handlers always answer 200, even when they ignore the callback. The command can't tell the difference, so look at your data.
+
+**`paid` passes but the order isn't paid.** Check `--order-id`, `--reference` and `--amount` against the test order. A second run can't pay an order that the first run already refunded, so reset it.
+
+**The library returns `ok: false`.** `reason` says why:
+
+| `reason` | What it means |
+| --- | --- |
+| `missing_hmac` | There was no `hmac` in the query string |
+| `malformed` | The body isn't valid, or the value named in `field` has the wrong shape |
+| `unsupported_type` | It isn't a transaction callback, for example a card token |
+| `bad_signature` | The signature doesn't match. Check the secret |
+| `unknown_integration` | The integration ID isn't in `integrationIds` |
+| `unknown_owner` | The owner isn't the one you set |
 
 ## What it doesn't do
 
@@ -119,17 +238,26 @@ If you want one library for the whole payment, look at [Sarraf](https://github.c
 
 If a real callback is refused and you think it shouldn't be, open an issue with the reason and the field name. Leave out the secret, the signature and any customer details.
 
-## Working on it
+## Contributing
+
+Bug reports and small fixes are welcome. The most useful thing right now is a report of how this behaves with callbacks from a Paymob test account. Never post a secret, a signature or customer details.
 
 ```sh
-npm install
-npm test
+npm test            # runs without installing anything
+npm install         # only needed for the next two
 npm run typecheck
 npm run build
 ```
 
-The tests run without `npm install`. Only the type check and the build need it.
+| Path | What's in it |
+| --- | --- |
+| `src/signature.ts` | The signed fields, their shapes and the HMAC |
+| `src/index.ts` | `verifyCallback`, `verifyRedirect` and `matchesOrder` |
+| `src/testing.ts` | Made-up callbacks and the 13 checks |
+| `src/cli.ts` | The `check` command |
+
+Changes are listed in the [changelog](CHANGELOG.md).
 
 ## License
 
-MIT. Maintained by [ahmademammm](https://github.com/ahmademammm).
+[MIT](LICENSE). Maintained by [ahmademammm](https://github.com/ahmademammm).

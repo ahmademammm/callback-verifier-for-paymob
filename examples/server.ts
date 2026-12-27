@@ -1,4 +1,4 @@
-// A small shop with two orders, kept in memory.
+// A small shop with two made-up orders, kept in memory.
 //
 //   PAYMOB_HMAC_SECRET=dev-secret node examples/server.ts
 //
@@ -24,9 +24,11 @@ function handle(body: string, hmac: string | null): number {
   seen.add(result.key);
 
   const { payment, state } = result;
+  // Look the order up by Paymob's order ID. merchant_order_id isn't signed.
   const order = orders.find((o) => o.paymobOrderId === payment.orderId);
   if (!order) return 200;
 
+  // A valid signature doesn't mean the right price, so compare that too.
   if (state === 'paid' && order.status === 'waiting' && matchesOrder(payment, order)) {
     order.status = 'paid';
     order.deliveries += 1;
