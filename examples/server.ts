@@ -2,7 +2,7 @@
 //
 //   PAYMOB_HMAC_SECRET=dev-secret node examples/server.ts
 //
-// In a real project the import is 'trickyhook'.
+// In a real project the import is 'callback-verifier-for-paymob'.
 import { createServer } from 'node:http';
 import { matchesOrder, verifyCallback } from '../src/index.ts';
 

@@ -5,7 +5,7 @@ import type { FakeTransaction, Scenario } from './testing.ts';
 
 const HELP = `Send test Paymob callbacks to your webhook and check its answers.
 
-  PAYMOB_HMAC_SECRET=... trickyhook check http://localhost:3000/webhook
+  PAYMOB_HMAC_SECRET=... callback-verifier check http://localhost:3000/webhook
 
 Options
   --integration-id <id>   integration ID your handler accepts

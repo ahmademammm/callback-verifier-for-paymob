@@ -1,12 +1,12 @@
 {
-  "name": "trickyhook",
+  "name": "callback-verifier-for-paymob",
   "version": "0.1.0",
   "private": true,
-  "description": "Tests your Paymob webhook with tricky callbacks: forged amounts, swapped orders, refunds and duplicates.",
+  "description": "Checks how your Paymob webhook handles forged amounts, swapped orders, refunds and duplicate callbacks.",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=22.18" },
-  "bin": { "trickyhook": "dist/cli.js" },
+  "bin": { "callback-verifier": "dist/cli.js" },
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./testing": { "types": "./dist/testing.d.ts", "default": "./dist/testing.js" }

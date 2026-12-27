@@ -1,6 +1,6 @@
-# TrickyHook
+# Callback Verifier for Paymob
 
-Tests your Paymob webhook with tricky callbacks: forged amounts, swapped orders, refunds and duplicates.
+Checks how your Paymob webhook handles forged amounts, swapped orders, refunds and duplicate callbacks.
 
 A callback with a valid HMAC can still be a refund, a payment for a different order, or one you've already handled. This project helps you check for those cases. It has two parts:
 
@@ -62,7 +62,7 @@ The second date isn't valid, but a handler that never checks the date won't noti
 ## Using the library
 
 ```ts
-import { matchesOrder, verifyCallback } from 'trickyhook';
+import { matchesOrder, verifyCallback } from 'callback-verifier-for-paymob';
 
 const result = verifyCallback(
   { body: rawBody, hmac: url.searchParams.get('hmac') },
@@ -98,7 +98,7 @@ Everything in `payment` is signed. Everything else is in `unsigned`, exactly as 
 
 For the page customers return to, use `verifyRedirect(url.searchParams, options)`. It tells you which message to show. Wait for the callback before you mark anything as paid.
 
-For your own tests, `trickyhook/testing` exports `fakeCallback` and `buildScenarios`.
+For your own tests, `callback-verifier-for-paymob/testing` exports `fakeCallback` and `buildScenarios`.
 
 ## What it doesn't do
 
