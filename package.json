@@ -1,7 +1,6 @@
 {
   "name": "callback-verifier-for-paymob",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.1",
   "description": "Checks how your Paymob webhook handles forged amounts, swapped orders, refunds and duplicate callbacks.",
   "type": "module",
   "license": "MIT",

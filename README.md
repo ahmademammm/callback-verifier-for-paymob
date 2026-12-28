@@ -30,7 +30,7 @@ A callback with a valid HMAC can still be a refund, a payment for a different or
 
 ## Quick start
 
-You need [Node](https://nodejs.org) 22.18 or newer. There is nothing to install, and you don't need a Paymob account. The project isn't on npm yet, so get it from GitHub:
+You need [Node](https://nodejs.org) 22.18 or newer. There is nothing to install, and you don't need a Paymob account. To try it on the example shop, get the project from GitHub:
 
 ```sh
 git clone https://github.com/ahmademammm/callback-verifier-for-paymob.git
@@ -63,7 +63,7 @@ In PowerShell, set the secret on its own line first: `$env:PAYMOB_HMAC_SECRET = 
 3. Run the command with the details of that order:
 
 ```sh
-PAYMOB_HMAC_SECRET=your-dev-secret node src/cli.ts check http://localhost:3000/webhook \
+PAYMOB_HMAC_SECRET=your-dev-secret npx callback-verifier-for-paymob check http://localhost:3000/webhook \
   --integration-id 1234567 --owner 55555 --order-id 700000001 --reference TEST-1 --amount 10000
 ```
 
@@ -138,6 +138,10 @@ The second date isn't valid, but a handler that never checks the date won't noti
 **A refund says `success: true`.** Refunds are transactions of their own. The original payment is also sent again with the same ID and `is_refunded` switched on. If you mark every successful callback as paid, a refund looks like a sale. If you skip every ID you've seen before, you miss the refund.
 
 ## Using the library
+
+```sh
+npm install callback-verifier-for-paymob
+```
 
 ```ts
 import { matchesOrder, verifyCallback } from 'callback-verifier-for-paymob';

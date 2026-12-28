@@ -2,6 +2,10 @@
 
 Changes that matter to people using this project, newest first.
 
+## 0.1.1
+
+- Available on npm, so `npx callback-verifier-for-paymob` works. The code hasn't changed.
+
 ## 0.1.0
 
 First release.
