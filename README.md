@@ -1,5 +1,6 @@
 # Callback Verifier for Paymob
 
+[![Tests](https://github.com/ahmademammm/callback-verifier-for-paymob/actions/workflows/test.yml/badge.svg)](https://github.com/ahmademammm/callback-verifier-for-paymob/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node 22.18 or newer](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen.svg)](package.json)
 
