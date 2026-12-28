@@ -235,7 +235,7 @@ If you want one library for the whole payment, look at [Sarraf](https://github.c
 
 ## What has been tested
 
-- The signature code gives the same result as the sample in Paymob's docs. The test needs the sample secret, which their [card token page](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-for-card-tokens) shows under "Used HMAC Secret". Pass it as `PAYMOB_DOCS_SECRET`; without it, that one test is skipped.
+- The signature code gives the same result as the sample in Paymob's docs. That test is skipped by default because it needs Paymob's sample secret. To run it, open their [card token page](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-for-card-tokens), click the **Used HMAC Secret** tab above the code sample, and pass the value: `PAYMOB_DOCS_SECRET=... npm test`. To check your own signing, run the 13 checks against your own webhook.
 - Everything else runs on made-up callbacks. **It hasn't been tried with a live Paymob account yet.**
 - Refunds, voids and captures are recognised by `has_parent_transaction: true`. That follows Paymob's description of the field, but their docs don't show a full refund callback to compare with.
 - The docs don't say how an empty card field is signed. The library treats it as empty text. If that's wrong, real callbacks with empty fields will be refused with `bad_signature`.
